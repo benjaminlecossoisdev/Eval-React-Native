@@ -79,7 +79,7 @@ export default function HorairesScreen() {
       <Text style={[styles.title, { color: C.textPrimary }]}>Horaires</Text>
       {stop && (
         <View style={styles.stopRow}>
-          <IconSymbol name="mappin.and.ellipse" size={20} color="#1e90ff" />
+          <IconSymbol name="mappin.and.ellipse" size={20} color="#6366f1" />
           <Text style={styles.stopName}>{stop.name}</Text>
         </View>
       )}
@@ -139,23 +139,26 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 32,
     fontWeight: "bold",
-    marginBottom: 4,
+    marginBottom: 16,
+    textAlign: "center",
   },
   stopRow: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 6,
     marginBottom: 16,
   },
   stopName: {
     fontSize: 18,
-    color: "blue",
+    color: "#6366f1",
     fontWeight: "600",
   },
   updatedAt: {
     fontSize: 12,
     color: "#999",
     marginBottom: 12,
+    textAlign: "center",
   },
   listWrapper: {
     flex: 1,
@@ -203,7 +206,7 @@ const styles = StyleSheet.create({
   countdown: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#1e90ff",
+    color: "#6366f1",
   },
   delay: {
     fontSize: 12,

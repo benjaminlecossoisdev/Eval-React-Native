@@ -51,15 +51,16 @@ export default function VehiclesScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: C.pageBg }]}>
       <Text style={[styles.title, { color: C.textPrimary }]}>Véhicules</Text>
 
-      {updatedAt && (
-        <Text style={[styles.updatedAt, { color: C.textMuted }]}>
-          Mis à jour : {new Date(updatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
-        </Text>
-      )}
-
-      <Pressable style={styles.refreshButton} onPress={fetchVehicles}>
-        <Text style={styles.refreshButtonText}>Rafraîchir</Text>
-      </Pressable>
+      <View style={styles.topRow}>
+        {updatedAt && (
+          <Text style={[styles.updatedAt, { color: C.textMuted }]}>
+            Mis à jour : {new Date(updatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          </Text>
+        )}
+        <Pressable style={styles.refreshButton} onPress={fetchVehicles}>
+          <IconSymbol name="arrow.clockwise" size={16} color="#6366f1" />
+        </Pressable>
+      </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersRow}>
         {["tous", "metro", "rer", "bus", "tram"].map((t) => (
@@ -124,23 +125,26 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: "bold",
     marginBottom: 4,
+    textAlign: "center",
   },
   updatedAt: {
     fontSize: 12,
     color: "#999",
-    marginBottom: 12,
   },
-  refreshButton: {
-    backgroundColor: "blue",
-    borderRadius: 10,
-    paddingVertical: 10,
+  topRow: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 14,
   },
-  refreshButtonText: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: 15,
+  refreshButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#6366f1",
+    alignItems: "center",
+    justifyContent: "center",
   },
   filtersRow: {
     flexGrow: 0,
@@ -159,8 +163,8 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   filterChipActive: {
-    backgroundColor: "blue",
-    borderColor: "blue",
+    backgroundColor: "#6366f1",
+    borderColor: "#6366f1",
   },
   filterChipText: {
     fontSize: 12,
@@ -178,7 +182,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: "#fff",
-    borderRadius: 12,
+    borderRadius: 30,
     padding: 14,
     marginBottom: 10,
     shadowColor: "#000",

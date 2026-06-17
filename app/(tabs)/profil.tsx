@@ -97,6 +97,9 @@ export default function ProfilScreen() {
     await SecureStore.deleteItemAsync("jwt");
     setToken(null);
     setUser(null);
+    loginForm.reset();
+    registerForm.reset();
+    editForm.reset();
   };
 
   return (
@@ -174,7 +177,7 @@ export default function ProfilScreen() {
             <Text style={styles.buttonText}>Se connecter</Text>
           </Pressable>
 
-          <Pressable onPress={() => { setScreen("register"); setError(null); }}>
+          <Pressable onPress={() => { setScreen("register"); setError(null); registerForm.reset(); }}>
             <Text style={styles.switchText}>{"Pas encore de compte ? S'inscrire"}</Text>
           </Pressable>
         </View>
@@ -222,7 +225,7 @@ export default function ProfilScreen() {
             <Text style={styles.buttonText}>Créer mon compte</Text>
           </Pressable>
 
-          <Pressable onPress={() => { setScreen("login"); setError(null); }}>
+          <Pressable onPress={() => { setScreen("login"); setError(null); loginForm.reset(); }}>
             <Text style={styles.switchText}>Déjà un compte ? Se connecter</Text>
           </Pressable>
         </View>
@@ -238,18 +241,19 @@ const styles = StyleSheet.create({
     backgroundColor: "#f5f5f5",
   },
   scrollContent: {
-    padding: 20,
+    padding: 24,
   },
   title: {
     fontSize: 32,
     fontWeight: "bold",
     marginBottom: 24,
+    textAlign: "center",
   },
   form: {
     backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 20,
-    gap: 12,
+    borderRadius: 16,
+    padding: 24,
+    gap: 20,
   },
   formTitle: {
     fontSize: 20,
@@ -260,14 +264,14 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderColor: "#ddd",
-    borderRadius: 8,
-    padding: 12,
+    borderRadius: 20,
+    padding: 14,
     fontSize: 15,
     backgroundColor: "#fafafa",
   },
   button: {
-    backgroundColor: "#1e90ff",
-    borderRadius: 8,
+    backgroundColor: "#6366f1",
+    borderRadius: 20,
     paddingVertical: 12,
     alignItems: "center",
   },
@@ -278,7 +282,7 @@ const styles = StyleSheet.create({
   },
   switchText: {
     textAlign: "center",
-    color: "#1e90ff",
+    color: "#6366f1",
     fontSize: 14,
   },
   error: {
@@ -303,7 +307,7 @@ const styles = StyleSheet.create({
   logoutButton: {
     borderWidth: 1,
     borderColor: "#ef4444",
-    borderRadius: 8,
+    borderRadius: 20,
     paddingVertical: 12,
     alignItems: "center",
     marginTop: 4,

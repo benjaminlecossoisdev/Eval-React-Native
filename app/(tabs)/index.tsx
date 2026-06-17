@@ -206,13 +206,11 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.nearestStationContainer}>
-
         <IconSymbol
           name="location.circle.fill"
           size={20}
-          color="#1e90ff"
+          color="#6366f1"
         />
-
         <Text style={[styles.nearestStationText, { color: C.textSecondary }]}>
           Gare la plus proche : {departureStop?.name}
         </Text>
@@ -284,9 +282,9 @@ export default function HomeScreen() {
      fontSize: 16,  
     },
     button: {
-       backgroundColor: "#1e90ff",
+       backgroundColor: "#6366f1",
       padding: 14,
-      borderRadius: 20,
+      borderRadius: 25,
       alignItems: "center",
       marginTop: 10,
     },
@@ -307,7 +305,7 @@ export default function HomeScreen() {
       transform: [{ translateY: -22 }],
       backgroundColor: "white",
       borderWidth: 1,
-      borderColor: "blue",
+      borderColor: "#6366f1",
       width: 40,
       height: 40,
       borderRadius: 20,
@@ -335,7 +333,7 @@ export default function HomeScreen() {
     },
     separator: {
       height: 1,
-      backgroundColor: "blue",
+      backgroundColor: "#6366f1",
       marginLeft: 16,
       marginRight: 16,
     },
@@ -358,7 +356,7 @@ export default function HomeScreen() {
     },
     active: {
   
-      color: "blue",
+      color: "#6366f1",
       fontWeight: "600",
     },
     inactive: {
@@ -367,7 +365,7 @@ export default function HomeScreen() {
     time: {
       fontSize: 16,
       fontWeight: "600",
-      color: "blue",
+      color: "#6366f1",
     },
     modeText: {
        color: "#666",
@@ -378,8 +376,8 @@ export default function HomeScreen() {
       borderRadius: 20,
     },
     modeTextActive: {
-      color: "#1e90ff",
-      borderColor: "#1e90ff",
+      color: "#6366f1",
+      borderColor: "#6366f1",
     },
     pickerContainer: {
     },
@@ -393,7 +391,7 @@ export default function HomeScreen() {
     },
     journeyCard: {
       backgroundColor: "#fff",
-      borderRadius: 12,
+      borderRadius: 30,
       padding: 16,
       marginTop: 12,
       shadowColor: "#000",
