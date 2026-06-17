@@ -1,98 +1,443 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import * as Location from "expo-location";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { Modal, View, Text, TextInput, Pressable, StyleSheet, ScrollView } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useState } from "react";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { Colors } from "@/constants/theme";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  type Stop = { id: number; name: string };
+  type Leg = {
+    order: number;
+    lineName: string;
+    lineColor: string;
+    type: string;
+    from: { stopId: number; stopName: string };
+    to: { stopId: number; stopName: string };
+    departureAt: string;
+    arrivalAt: string;
+    intermediateStops: { stopId: number; stopName: string; at: string }[];
+  };
+  type Journey = {
+    id: number;
+    totalDurationMinutes: number;
+    departureAt: string;
+    arrivalAt: string;
+    transfers: number;
+    legs: Leg[];
+  };
+
+  const colorScheme = useColorScheme();
+  const C = Colors[colorScheme ?? "light"];
+
+  const [departureStop, setDepartureStop] = useState<Stop | null>(null);
+  const [arrivalStop, setArrivalStop] = useState<Stop | null>(null);
+  const [departureQuery, setDepartureQuery] = useState("");
+  const [arrivalQuery, setArrivalQuery] = useState("");
+  const [departureSuggestions, setDepartureSuggestions] = useState<Stop[]>([]);
+  const [arrivalSuggestions, setArrivalSuggestions] = useState<Stop[]>([]);
+  const [journeys, setJourneys] = useState<Journey[]>([]);
+  const [mode, setMode] = useState<"depart" | "arrivee">("depart");
+  const [time, setTime] = useState(new Date());
+  const [hasSelectedTime, setHasSelectedTime] = useState(false);
+
+  useEffect(() => {
+    async function getLocation() {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+
+      if (status !== "granted") return;
+
+      const location = await Location.getCurrentPositionAsync({});
+      const { latitude, longitude } = location.coords;
+
+      const res = await fetch(
+        `http://192.168.21.168:3000/stops/nearest?lat=${latitude}&lng=${longitude}`
+      );
+      const data = await res.json();
+
+      if (data.stops?.length > 0) {
+        const nearest = data.stops[0];
+        setDepartureStop({ id: nearest.id, name: nearest.name });
+        setDepartureQuery(nearest.name);
+      }
+    }
+    getLocation();
+  }, []);
+
+  const canSearch = departureStop !== null && arrivalStop !== null;
+
+  const swapValues = () => {
+    setDepartureStop(arrivalStop);
+    setArrivalStop(departureStop);
+    setDepartureQuery(arrivalStop?.name ?? "");
+    setArrivalQuery(departureStop?.name ?? "");
+  };
+
+  const onSearch = async () => {
+    if (!departureStop || !arrivalStop) return;
+    const datetime = time.toISOString();
+    const type = mode === "depart" ? "departure" : "arrival";
+    const res = await fetch(
+      `http://192.168.21.168:3000/journeys?fromStopId=${departureStop.id}&toStopId=${arrivalStop.id}&datetime=${datetime}&type=${type}`
+    );
+    const data = await res.json();
+    setJourneys(data.journeys ?? []);
+  };
+
+  const fetchSuggestions = async (query: string, field: "departure" | "arrival") => {
+    if (query.length < 2) {
+      field === "departure" ? setDepartureSuggestions([]) : setArrivalSuggestions([]);
+      return;
+    }
+    const res = await fetch(`http://192.168.21.168:3000/stops?q=${encodeURIComponent(query)}`);
+    const data = await res.json();
+    const stops: Stop[] = data.stops ?? [];
+    field === "departure" ? setDepartureSuggestions(stops) : setArrivalSuggestions(stops);
+  };
+
+  return (
+
+    <SafeAreaView style={styles.container}>
+    <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+
+      <Text style={[styles.title, { color: C.textPrimary }]}>On Igo</Text>
+
+      <Text style={[styles.subtitle, { color: C.textSecondary }]}>
+        Où allons-nous aujourd’hui ?
+      </Text>
+
+      <View style={styles.form}>
+
+        <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.inputBorder }]}>
+
+          <TextInput
+            placeholder="Gare de départ"
+            placeholderTextColor={C.textMuted}
+            value={departureQuery}
+            onChangeText={(text) => {
+              setDepartureQuery(text);
+              setDepartureStop(null);
+              fetchSuggestions(text, "departure");
+            }}
+            style={[styles.input, { color: C.textPrimary }]}
+          />
+          {departureSuggestions.map((stop) => (
+            <Pressable
+              key={stop.id}
+              style={[styles.suggestion, { borderBottomColor: C.inputBorder }]}
+              onPress={() => {
+                setDepartureStop(stop);
+                setDepartureQuery(stop.name);
+                setDepartureSuggestions([]);
+              }}
+            >
+              <Text style={{ color: C.textPrimary }}>{stop.name}</Text>
+            </Pressable>
+          ))}
+
+          <View style={styles.separator} />
+
+          <TextInput
+            placeholder="Gare d’arrivée"
+            placeholderTextColor={C.textMuted}
+            value={arrivalQuery}
+            onChangeText={(text) => {
+              setArrivalQuery(text);
+              setArrivalStop(null);
+              fetchSuggestions(text, "arrival");
+            }}
+            style={[styles.input, { color: C.textPrimary }]}
+          />
+          {arrivalSuggestions.map((stop) => (
+            <Pressable
+              key={stop.id}
+              style={[styles.suggestion, { borderBottomColor: C.inputBorder }]}
+              onPress={() => {
+                setArrivalStop(stop);
+                setArrivalQuery(stop.name);
+                setArrivalSuggestions([]);
+              }}
+            >
+              <Text style={{ color: C.textPrimary }}>{stop.name}</Text>
+            </Pressable>
+          ))}
+
+          <Pressable onPress={swapValues} style={[styles.swapButton, { backgroundColor: C.surface }]}>
+            <Text style={styles.swapIcon}>⇅</Text>
+          </Pressable>
+        <View style={{ height: 10 }} />
+
+          <View style={styles.timeRow}>
+            
+            <Pressable onPress={() => setMode("depart")}>
+
+              <Text style={[styles.modeText, mode === "depart" && styles.modeTextActive,]}>
+                Partir à
+              </Text>
+            </Pressable>
+
+            <Pressable onPress={() => setMode("arrivee")}>
+              <Text style={[styles.modeText, mode === "arrivee" && styles.modeTextActive,]} >
+                Arriver à
+              </Text>
+            </Pressable>
+
+            <DateTimePicker
+                value={time}
+                mode="time"
+                onChange={(event, selectedDate) => {
+                  if (!selectedDate) return;
+                  setHasSelectedTime(true);
+                  setTime(selectedDate);
+                }}
+            />
+        </View>
+      </View>
+
+        <Pressable onPress={onSearch} disabled={!canSearch} style={[styles.button,  !canSearch && styles.buttonDisabled ]}>
+          <Text style={[styles.buttonText,!canSearch && styles.buttonTextDisabled]}>Rechercher</Text>
+        </Pressable>
+
+      </View>
+
+      <View style={styles.nearestStationContainer}>
+
+        <IconSymbol
+          name="location.circle.fill"
+          size={20}
+          color="#1e90ff"
+        />
+
+        <Text style={[styles.nearestStationText, { color: C.textSecondary }]}>
+          Gare la plus proche : {departureStop?.name}
+        </Text>
+
+      </View>
+
+      {journeys.map((journey) => (
+        <View key={journey.id} style={[styles.journeyCard, { backgroundColor: C.surface }]}>
+          <Text style={[styles.journeyHeader, { color: C.textPrimary }]}>
+            {journey.totalDurationMinutes} min — {journey.transfers === 0 ? "Direct" : `${journey.transfers} correspondance`}
+          </Text>
+
+          {journey.legs.map((leg) => (
+            <View key={leg.order} style={styles.leg}>
+              <View style={[styles.lineBadge, { backgroundColor: leg.lineColor }]}>
+                <Text style={styles.lineBadgeText}>{leg.lineName}</Text>
+              </View>
+              <Text style={[styles.legRoute, { color: C.textPrimary }]}>
+                {leg.from.stopName} → {leg.to.stopName}
+              </Text>
+              <Text style={[styles.legTime, { color: C.textMuted }]}>
+                {new Date(leg.departureAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                {" → "}
+                {new Date(leg.arrivalAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+              </Text>
+
+              {leg.intermediateStops.length > 0 && (
+                <View style={styles.intermediateStops}>
+                  {leg.intermediateStops.map((s) => (
+                    <Text key={s.stopId} style={[styles.intermediateStop, { color: C.textMuted }]}>· {s.stopName}</Text>
+                  ))}
+                </View>
+              )}
+            </View>
+          ))}
+        </View>
+      ))}
+    </ScrollView>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+    },
+    scrollContent: {
+      padding: 20,
+      paddingBottom: 40,
+    },
+    title: {
+      fontSize: 48,
+      fontWeight: "bold",
+      textAlign: "center",
+      marginBottom: 5,
+    },
+    subtitle: { fontSize: 16,
+      textAlign: "center",
+      marginBottom: 30,
+      color: "#666"
+    },
+    form: {
+      gap: 12,
+    },
+    input: {
+      borderRadius: 20,
+      paddingVertical: 16,
+      paddingHorizontal: 16,
+     fontSize: 16,  
+    },
+    button: {
+       backgroundColor: "#1e90ff",
+      padding: 14,
+      borderRadius: 20,
+      alignItems: "center",
+      marginTop: 10,
+    },
+     buttonDisabled: {
+      backgroundColor: "#c7c7c7",
+    },
+    buttonText: {
+      color: "white",
+     fontWeight: "600",
+    },
+    buttonTextDisabled: {
+     color: "#888",
+    },
+    swapButton: { 
+      position: "absolute",
+      right: 16,
+      top: "30%",
+      transform: [{ translateY: -22 }],
+      backgroundColor: "white",
+      borderWidth: 1,
+      borderColor: "blue",
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      justifyContent: "center",
+      alignItems: "center",
+      shadowColor: "#000", // iOS
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      }
+    },
+    swapIcon: {
+      fontSize: 18,
+      fontWeight: "bold",
+    },
+    card: {
+      position: "relative",
+      backgroundColor: "white",
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: "#e5e5e5",
+      overflow: "visible",
+    },
+    separator: {
+      height: 1,
+      backgroundColor: "blue",
+      marginLeft: 16,
+      marginRight: 16,
+    },
+    nearestStationContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 20,
+    },
+    nearestStationText: {
+      marginLeft: 8,
+      fontSize: 14,
+      color: "#666",
+    },
+    timeRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      padding: 14,
+    },
+    active: {
+  
+      color: "blue",
+      fontWeight: "600",
+    },
+    inactive: {
+      color: "#888",
+    },
+    time: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: "blue",
+    },
+    modeText: {
+       color: "#666",
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderWidth: 1,
+      borderColor: "#ccc",
+      borderRadius: 20,
+    },
+    modeTextActive: {
+      color: "#1e90ff",
+      borderColor: "#1e90ff",
+    },
+    pickerContainer: {
+    },
+    pickerActive: {
+    },
+    suggestion: {
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: "#f0f0f0",
+    },
+    journeyCard: {
+      backgroundColor: "#fff",
+      borderRadius: 12,
+      padding: 16,
+      marginTop: 12,
+      shadowColor: "#000",
+      shadowOpacity: 0.06,
+      shadowRadius: 6,
+      elevation: 2,
+    },
+    journeyHeader: {
+      fontWeight: "700",
+      fontSize: 15,
+      marginBottom: 10,
+      color: "#333",
+    },
+    leg: {
+      marginBottom: 10,
+    },
+    lineBadge: {
+      alignSelf: "flex-start",
+      borderRadius: 6,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      marginBottom: 4,
+    },
+    lineBadgeText: {
+      color: "#fff",
+      fontSize: 12,
+      fontWeight: "700",
+    },
+    legRoute: {
+      fontSize: 14,
+      color: "#333",
+    },
+    legTime: {
+      fontSize: 13,
+      color: "#888",
+      marginTop: 2,
+    },
+    intermediateStops: {
+      marginTop: 6,
+      paddingLeft: 8,
+    },
+    intermediateStop: {
+      fontSize: 12,
+      color: "#aaa",
+    },
+
+  });
