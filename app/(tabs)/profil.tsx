@@ -6,7 +6,7 @@ import { useForm, Controller } from "react-hook-form";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/constants/theme";
 
-const API = "http://192.168.21.168:3000";
+const API = process.env.EXPO_PUBLIC_API_URL;
 
 type User = { id: number; name: string; email: string };
 

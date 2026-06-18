@@ -1,9 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/constants/theme";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+
+const API = process.env.EXPO_PUBLIC_API_URL;
 
 type Vehicle = {
   id: number;
@@ -33,19 +35,19 @@ export default function VehiclesScreen() {
   const [filter, setFilter] = useState("tous");
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchVehicles();
-  }, [filter]);
-
-  const fetchVehicles = async () => {
+  const fetchVehicles = useCallback(async () => {
     const url = filter === "tous"
-      ? "http://192.168.21.168:3000/vehicles"
-      : `http://192.168.21.168:3000/vehicles?type=${filter}`;
+      ? `${API}/vehicles`
+      : `${API}/vehicles?type=${filter}`;
     const res = await fetch(url);
     const data = await res.json();
     setVehicles(data.vehicles ?? []);
     setUpdatedAt(data.updatedAt ?? null);
-  };
+  }, [filter]);
+
+  useEffect(() => {
+    fetchVehicles();
+  }, [fetchVehicles]);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: C.pageBg }]}>

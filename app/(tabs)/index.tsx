@@ -7,6 +7,8 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Colors } from "@/constants/theme";
 
+const API = "http://192.168.21.169:3000";
+
 
 
 export default function HomeScreen() {
@@ -56,7 +58,7 @@ export default function HomeScreen() {
       const { latitude, longitude } = location.coords;
 
       const res = await fetch(
-        `http://192.168.21.168:3000/stops/nearest?lat=${latitude}&lng=${longitude}`
+        `${API}/stops/nearest?lat=${latitude}&lng=${longitude}`
       );
       const data = await res.json();
 
@@ -83,7 +85,7 @@ export default function HomeScreen() {
     const datetime = time.toISOString();
     const type = mode === "depart" ? "departure" : "arrival";
     const res = await fetch(
-      `http://192.168.21.168:3000/journeys?fromStopId=${departureStop.id}&toStopId=${arrivalStop.id}&datetime=${datetime}&type=${type}`
+      `${API}/journeys?fromStopId=${departureStop.id}&toStopId=${arrivalStop.id}&datetime=${datetime}&type=${type}`
     );
     const data = await res.json();
     setJourneys(data.journeys ?? []);
@@ -91,164 +93,172 @@ export default function HomeScreen() {
 
   const fetchSuggestions = async (query: string, field: "departure" | "arrival") => {
     if (query.length < 2) {
-      field === "departure" ? setDepartureSuggestions([]) : setArrivalSuggestions([]);
+      if (field === "departure") {
+        setDepartureSuggestions([]);
+      } else {
+        setArrivalSuggestions([]);
+      }
       return;
     }
-    const res = await fetch(`http://192.168.21.168:3000/stops?q=${encodeURIComponent(query)}`);
+    const res = await fetch(`${API}/stops?q=${encodeURIComponent(query)}`);
     const data = await res.json();
     const stops: Stop[] = data.stops ?? [];
-    field === "departure" ? setDepartureSuggestions(stops) : setArrivalSuggestions(stops);
+    if (field === "departure") {
+      setDepartureSuggestions(stops);
+    } else {
+      setArrivalSuggestions(stops);
+    }
   };
 
   return (
 
     <SafeAreaView style={styles.container}>
-    <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
 
-      <Text style={[styles.title, { color: C.textPrimary }]}>On Igo</Text>
+        <Text style={[styles.title, { color: C.textPrimary }]}>On Igo</Text>
 
-      <Text style={[styles.subtitle, { color: C.textSecondary }]}>
-        Où allons-nous aujourd’hui ?
-      </Text>
-
-      <View style={styles.form}>
-
-        <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.inputBorder }]}>
-
-          <TextInput
-            placeholder="Gare de départ"
-            placeholderTextColor={C.textMuted}
-            value={departureQuery}
-            onChangeText={(text) => {
-              setDepartureQuery(text);
-              setDepartureStop(null);
-              fetchSuggestions(text, "departure");
-            }}
-            style={[styles.input, { color: C.textPrimary }]}
-          />
-          {departureSuggestions.map((stop) => (
-            <Pressable
-              key={stop.id}
-              style={[styles.suggestion, { borderBottomColor: C.inputBorder }]}
-              onPress={() => {
-                setDepartureStop(stop);
-                setDepartureQuery(stop.name);
-                setDepartureSuggestions([]);
-              }}
-            >
-              <Text style={{ color: C.textPrimary }}>{stop.name}</Text>
-            </Pressable>
-          ))}
-
-          <View style={styles.separator} />
-
-          <TextInput
-            placeholder="Gare d’arrivée"
-            placeholderTextColor={C.textMuted}
-            value={arrivalQuery}
-            onChangeText={(text) => {
-              setArrivalQuery(text);
-              setArrivalStop(null);
-              fetchSuggestions(text, "arrival");
-            }}
-            style={[styles.input, { color: C.textPrimary }]}
-          />
-          {arrivalSuggestions.map((stop) => (
-            <Pressable
-              key={stop.id}
-              style={[styles.suggestion, { borderBottomColor: C.inputBorder }]}
-              onPress={() => {
-                setArrivalStop(stop);
-                setArrivalQuery(stop.name);
-                setArrivalSuggestions([]);
-              }}
-            >
-              <Text style={{ color: C.textPrimary }}>{stop.name}</Text>
-            </Pressable>
-          ))}
-
-          <Pressable onPress={swapValues} style={[styles.swapButton, { backgroundColor: C.surface }]}>
-            <Text style={styles.swapIcon}>⇅</Text>
-          </Pressable>
-        <View style={{ height: 10 }} />
-
-          <View style={styles.timeRow}>
-            
-            <Pressable onPress={() => setMode("depart")}>
-
-              <Text style={[styles.modeText, mode === "depart" && styles.modeTextActive,]}>
-                Partir à
-              </Text>
-            </Pressable>
-
-            <Pressable onPress={() => setMode("arrivee")}>
-              <Text style={[styles.modeText, mode === "arrivee" && styles.modeTextActive,]} >
-                Arriver à
-              </Text>
-            </Pressable>
-
-            <DateTimePicker
-                value={time}
-                mode="time"
-                onChange={(event, selectedDate) => {
-                  if (!selectedDate) return;
-                  setHasSelectedTime(true);
-                  setTime(selectedDate);
-                }}
-            />
-        </View>
-      </View>
-
-        <Pressable onPress={onSearch} disabled={!canSearch} style={[styles.button,  !canSearch && styles.buttonDisabled ]}>
-          <Text style={[styles.buttonText,!canSearch && styles.buttonTextDisabled]}>Rechercher</Text>
-        </Pressable>
-
-      </View>
-
-      <View style={styles.nearestStationContainer}>
-        <IconSymbol
-          name="location.circle.fill"
-          size={20}
-          color="#6366f1"
-        />
-        <Text style={[styles.nearestStationText, { color: C.textSecondary }]}>
-          Gare la plus proche : {departureStop?.name}
+        <Text style={[styles.subtitle, { color: C.textSecondary }]}>
+          Où allons-nous aujourd’hui ?
         </Text>
 
-      </View>
+        <View style={styles.form}>
 
-      {journeys.map((journey) => (
-        <View key={journey.id} style={[styles.journeyCard, { backgroundColor: C.surface }]}>
-          <Text style={[styles.journeyHeader, { color: C.textPrimary }]}>
-            {journey.totalDurationMinutes} min — {journey.transfers === 0 ? "Direct" : `${journey.transfers} correspondance`}
+          <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.inputBorder }]}>
+
+            <TextInput
+              placeholder="Gare de départ"
+              placeholderTextColor={C.textMuted}
+              value={departureQuery}
+              onChangeText={(text) => {
+                setDepartureQuery(text);
+                setDepartureStop(null);
+                fetchSuggestions(text, "departure");
+              }}
+              style={[styles.input, { color: C.textPrimary }]}
+            />
+            {departureSuggestions.map((stop) => (
+              <Pressable
+                key={stop.id}
+                style={[styles.suggestion, { borderBottomColor: C.inputBorder }]}
+                onPress={() => {
+                  setDepartureStop(stop);
+                  setDepartureQuery(stop.name);
+                  setDepartureSuggestions([]);
+                }}
+              >
+                <Text style={{ color: C.textPrimary }}>{stop.name}</Text>
+              </Pressable>
+            ))}
+
+            <View style={styles.separator} />
+
+            <TextInput
+              placeholder="Gare d’arrivée"
+              placeholderTextColor={C.textMuted}
+              value={arrivalQuery}
+              onChangeText={(text) => {
+                setArrivalQuery(text);
+                setArrivalStop(null);
+                fetchSuggestions(text, "arrival");
+              }}
+              style={[styles.input, { color: C.textPrimary }]}
+            />
+            {arrivalSuggestions.map((stop) => (
+              <Pressable
+                key={stop.id}
+                style={[styles.suggestion, { borderBottomColor: C.inputBorder }]}
+                onPress={() => {
+                  setArrivalStop(stop);
+                  setArrivalQuery(stop.name);
+                  setArrivalSuggestions([]);
+                }}
+              >
+                <Text style={{ color: C.textPrimary }}>{stop.name}</Text>
+              </Pressable>
+            ))}
+
+            <Pressable onPress={swapValues} style={[styles.swapButton, { backgroundColor: C.surface }]}>
+              <Text style={styles.swapIcon}>⇅</Text>
+            </Pressable>
+          <View style={{ height: 10 }} />
+
+            <View style={styles.timeRow}>
+              
+              <Pressable onPress={() => setMode("depart")}>
+
+                <Text style={[styles.modeText, mode === "depart" && styles.modeTextActive,]}>
+                  Partir à
+                </Text>
+              </Pressable>
+
+              <Pressable onPress={() => setMode("arrivee")}>
+                <Text style={[styles.modeText, mode === "arrivee" && styles.modeTextActive,]} >
+                  Arriver à
+                </Text>
+              </Pressable>
+
+              <DateTimePicker
+                  value={time}
+                  mode="time"
+                  onChange={(event, selectedDate) => {
+                    if (!selectedDate) return;
+                    setHasSelectedTime(true);
+                    setTime(selectedDate);
+                  }}
+              />
+          </View>
+        </View>
+
+          <Pressable onPress={onSearch} disabled={!canSearch} style={[styles.button,  !canSearch && styles.buttonDisabled ]}>
+            <Text style={[styles.buttonText,!canSearch && styles.buttonTextDisabled]}>Rechercher</Text>
+          </Pressable>
+
+        </View>
+
+        <View style={styles.nearestStationContainer}>
+          <IconSymbol
+            name="location.circle.fill"
+            size={20}
+            color="#6366f1"
+          />
+          <Text style={[styles.nearestStationText, { color: C.textSecondary }]}>
+            Gare la plus proche : {departureStop?.name}
           </Text>
 
-          {journey.legs.map((leg) => (
-            <View key={leg.order} style={styles.leg}>
-              <View style={[styles.lineBadge, { backgroundColor: leg.lineColor }]}>
-                <Text style={styles.lineBadgeText}>{leg.lineName}</Text>
-              </View>
-              <Text style={[styles.legRoute, { color: C.textPrimary }]}>
-                {leg.from.stopName} → {leg.to.stopName}
-              </Text>
-              <Text style={[styles.legTime, { color: C.textMuted }]}>
-                {new Date(leg.departureAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
-                {" → "}
-                {new Date(leg.arrivalAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
-              </Text>
-
-              {leg.intermediateStops.length > 0 && (
-                <View style={styles.intermediateStops}>
-                  {leg.intermediateStops.map((s) => (
-                    <Text key={s.stopId} style={[styles.intermediateStop, { color: C.textMuted }]}>· {s.stopName}</Text>
-                  ))}
-                </View>
-              )}
-            </View>
-          ))}
         </View>
-      ))}
-    </ScrollView>
+
+        {journeys.map((journey) => (
+          <View key={journey.id} style={[styles.journeyCard, { backgroundColor: C.surface }]}>
+            <Text style={[styles.journeyHeader, { color: C.textPrimary }]}>
+              {journey.totalDurationMinutes} min — {journey.transfers === 0 ? "Direct" : `${journey.transfers} correspondance`}
+            </Text>
+
+            {journey.legs.map((leg) => (
+              <View key={leg.order} style={styles.leg}>
+                <View style={[styles.lineBadge, { backgroundColor: leg.lineColor }]}>
+                  <Text style={styles.lineBadgeText}>{leg.lineName}</Text>
+                </View>
+                <Text style={[styles.legRoute, { color: C.textPrimary }]}>
+                  {leg.from.stopName} → {leg.to.stopName}
+                </Text>
+                <Text style={[styles.legTime, { color: C.textMuted }]}>
+                  {new Date(leg.departureAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                  {" → "}
+                  {new Date(leg.arrivalAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                </Text>
+
+                {leg.intermediateStops.length > 0 && (
+                  <View style={styles.intermediateStops}>
+                    {leg.intermediateStops.map((s) => (
+                      <Text key={s.stopId} style={[styles.intermediateStop, { color: C.textMuted }]}>· {s.stopName}</Text>
+                    ))}
+                  </View>
+                )}
+              </View>
+            ))}
+          </View>
+        ))}
+      </ScrollView>
     </SafeAreaView>
   );
 }
